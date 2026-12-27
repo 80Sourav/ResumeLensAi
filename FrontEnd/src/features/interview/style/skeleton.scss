@@ -1,0 +1,65 @@
+.plan-skeleton {
+    max-width: 70ch;
+
+    .loading-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    div {
+        display: grid;
+        gap: 0.75rem;
+        padding-block: 0.25rem;
+    }
+
+    div span {
+        height: 0.875rem;
+        border-radius: var(--radius);
+        background: rgb(16 35 41 / 9%);
+
+        &:first-child { width: 44%; height: 1.125rem; }
+        &:last-child { width: 68%; }
+    }
+
+    .skeleton-heading {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 4rem;
+
+        span:first-child { width: 7rem; height: 0.75rem; }
+        span:nth-child(2) { width: 58%; height: 1.875rem; }
+        span:last-child { width: 12rem; max-width: 100%; }
+    }
+
+    .skeleton-row { margin-top: 1.5rem; }
+
+    &.history {
+        max-width: none;
+        border-top: 1px solid var(--line);
+
+        .skeleton-row {
+            margin: 0;
+            padding-block: 1.25rem;
+            border-bottom: 1px solid var(--line);
+            grid-template-columns: 1fr 22%;
+            align-items: center;
+
+            span:nth-child(2) { width: 7rem; max-width: 100%; }
+            span:last-child {
+                grid-area: 1 / 2 / 3;
+                justify-self: end;
+                width: min(5rem, 100%);
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        animation: skeleton-pulse 1s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes skeleton-pulse {
+    to { opacity: 0.48; }
+}

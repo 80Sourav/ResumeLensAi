@@ -14,7 +14,7 @@ button {
 }
 
 .button {
-    display: inline-flex;
+    display: inline-grid;
     align-items: center;
     justify-content: center;
     padding: 0.75rem 1.25rem;
@@ -24,6 +24,12 @@ button {
     color: var(--paper);
     font-size: 0.9375rem;
     font-weight: 600;
+
+    > span {
+        grid-area: 1 / 1;
+
+        &[aria-hidden="true"] { visibility: hidden; }
+    }
 
     &:enabled:hover {
         box-shadow: inset 0 0 0 2px var(--mint);
@@ -48,4 +54,36 @@ button {
     &:hover {
         text-decoration-thickness: 2px;
     }
+}
+
+.button[aria-busy="true"] {
+    position: relative;
+    overflow: hidden;
+    opacity: 1;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 3px;
+        background: var(--mint);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .button {
+        transition: box-shadow 160ms, transform 120ms ease-out;
+
+        &:enabled:active { transform: scale(0.98); }
+
+        &[aria-busy="true"]::after {
+            width: 48%;
+            animation: progress-sweep 1.15s ease-in-out infinite;
+        }
+    }
+}
+
+@keyframes progress-sweep {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(210%); }
 }

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Link, Navigate } from "react-router"
+import ProgressButton from "../../../components/ProgressButton"
 import { useAuth } from "../hooks/useAuth"
 import "../auth.form.scss"
 
@@ -57,9 +58,7 @@ export default function AuthForm({ registering = false }) {
                         autoComplete={registering ? "new-password" : "current-password"} required />
                 </label>
                 {error && <p role="alert">{error}</p>}
-                <button className="button" disabled={pending}>
-                    {pending ? "Please wait…" : title}
-                </button>
+                <ProgressButton busy={pending} busyLabel="Please wait…">{title}</ProgressButton>
             </form>
             {registering
                 ? <p>Already have an account? <Link to="/login">Sign in</Link></p>
