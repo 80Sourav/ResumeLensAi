@@ -226,3 +226,7 @@ main > [role="alert"] {
     flex-wrap: wrap;
     gap: 0 1.5rem;
 }
+
+@keyframes reveal {
+    from { opacity: 0; transform: translateY(4px); }
+}

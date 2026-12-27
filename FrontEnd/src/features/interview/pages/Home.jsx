@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { useInterview } from "../hooks/useInterview"
+import ProgressButton from "../../../components/ProgressButton"
+import PlanSkeleton from "../components/PlanSkeleton"
 import "../style/home.scss"
 
 const JOB_LIMIT = 5000
@@ -14,7 +16,7 @@ function PlanHistory({ loading, error, reports }) {
                 <p>Revisit your interview questions and study plan.</p>
             </header>
             {error ? <p role="alert">{error}</p> : loading || !reports ? (
-                <p role="status">Loading your plans…</p>
+                <PlanSkeleton history />
             ) : reports.length === 0 ? (
                 <p>You have no saved plans yet. <Link to="/">Create your first plan</Link></p>
             ) : (
@@ -43,6 +45,7 @@ export default function Home() {
     const [jobDescription, setJobDescription] = useState("")
     const [selfDescription, setSelfDescription] = useState("")
     const [fileMode, setFileMode] = useState(false)
+    const [dragging, setDragging] = useState(false)
     const [resumeFile, setResumeFile] = useState(null)
     const [pending, setPending] = useState(false)
     const [message, setMessage] = useState("")
@@ -114,12 +117,29 @@ export default function Home() {
                             </button>
                         </div>
                         {fileMode ? (
-                            <div className="resume-input" onDragOver={event => event.preventDefault()}
+                            <div className="resume-input" data-dragging={dragging} data-selected={!!resumeFile}
+                                onDragOver={event => {
+                                    event.preventDefault()
+                                    if (!pending && event.dataTransfer.types.includes("Files")) setDragging(true)
+                                }}
+                                onDragLeave={event => {
+                                    if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false)
+                                }}
                                 onDrop={event => {
                                     event.preventDefault()
+                                    setDragging(false)
                                     if (!pending) selectResume(event.dataTransfer.files)
                                 }}>
-                                <span id="resume-help">Drop one PDF or DOCX here, up to 5 MB</span>
+                                <span id="resume-help" hidden={!!resumeFile}>Drop one PDF or DOCX here, up to 5 MB</span>
+                                <span id="resume-name" role="status">
+                                    {resumeFile && <>
+                                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
+                                            <circle cx="10" cy="10" r="10" fill="var(--mint)" />
+                                            <path d="m5.5 10 3 3 6-6" fill="none" stroke="currentColor" strokeWidth="2" />
+                                        </svg>
+                                        {resumeFile.name}
+                                    </>}
+                                </span>
                                 <label className="text-action">
                                     {resumeFile ? "Replace file" : "Choose file"}
                                     <input type="file" id="resume" name="resume" accept=".pdf,.docx"
@@ -128,7 +148,6 @@ export default function Home() {
                                             event.target.value = ""
                                         }} />
                                 </label>
-                                <span id="resume-name" role="status">{resumeFile?.name}</span>
                                 {resumeFile && <button type="button" className="text-action" onClick={() => {
                                     setResumeFile(null)
                                     setMessage("")
@@ -144,9 +163,9 @@ export default function Home() {
                 <p className="notice">Groq processes your job description and profile text. Your plan and résumé draft
                     are saved to your account. <Link to="/privacy">How your data is used</Link></p>
                 {message && <p role="alert">{message}</p>}
-                <button className="button" disabled={pending}>
-                    {pending ? "Creating your plan…" : "Create interview plan"}
-                </button>
+                <ProgressButton busy={pending} busyLabel="Creating your plan…">
+                    Create interview plan
+                </ProgressButton>
             </form>
         </>
     )

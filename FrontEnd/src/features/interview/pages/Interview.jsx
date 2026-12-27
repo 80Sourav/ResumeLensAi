@@ -1,7 +1,9 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link, useParams, useNavigate } from "react-router"
 import { deleteReport } from "../services/interview.api"
 import { useInterview } from "../hooks/useInterview"
+import ProgressButton from "../../../components/ProgressButton"
+import PlanSkeleton from "../components/PlanSkeleton"
 import "../style/interview.scss"
 
 const sections = [
@@ -11,6 +13,40 @@ const sections = [
     { key: "preparationPlan", label: "Study plan" },
     { key: "resume", label: "Résumé" }
 ]
+
+function SectionSwitch({ section, onChange }) {
+    const activeLine = useRef(null)
+
+    function select(event, key) {
+        if (key === section) return
+        const line = event.currentTarget.querySelector(".section-line")
+        const from = activeLine.current.getBoundingClientRect()
+        line.getAnimations().forEach(animation => animation.cancel())
+        const to = line.getBoundingClientRect()
+
+        // Keep the underline on its own row when the buttons wrap.
+        if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+            const start = from.top === to.top
+                ? { transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` }
+                : { opacity: 0 }
+            line.animate([start, { transform: "none", opacity: 1 }], {
+                duration: 250, easing: "cubic-bezier(.22, 1, .36, 1)"
+            })
+        }
+        onChange(key)
+    }
+
+    return (
+        <div className="section-switch" role="group" aria-label="Interview plan sections">
+            {sections.map(({ key, label }) => (
+                <button key={key} type="button" aria-pressed={section === key} onClick={event => select(event, key)}>
+                    {label}
+                    <span aria-hidden="true" className="section-line" ref={section === key ? activeLine : null} />
+                </button>
+            ))}
+        </div>
+    )
+}
 
 function Questions({ items }) {
     if (!items.length) return <p>No questions are available for this section.</p>
@@ -156,7 +192,7 @@ export default function Interview() {
     }
 
     if (error) return <p role="alert">{error} <Link to="/?view=plans">Back to my plans</Link></p>
-    if (loading || report?._id !== interviewId) return <p role="status">Loading your interview plan…</p>
+    if (loading || report?._id !== interviewId) return <PlanSkeleton />
 
     return (
         <section className="interview">
@@ -165,25 +201,20 @@ export default function Interview() {
                 <h1>{report.title || "Interview preparation"}</h1>
                 <p>Estimated role match <strong>{report.matchScore}%</strong></p>
             </header>
-            <div className="section-switch" role="group" aria-label="Interview plan sections">
-                {sections.map(({ key, label }) => (
-                    <button key={key} type="button" aria-pressed={section === key} onClick={() => setSection(key)}>
-                        {label}
-                    </button>
-                ))}
-            </div>
-            <div className="plan-content">
+            <SectionSwitch section={section} onChange={setSection} />
+            <div className="plan-content" key={section}>
                 {section === "review" && <Review report={report} />}
                 {section === "resume" && <Resume resume={report.resume} title={report.title} />}
                 {section === "preparationPlan" && <StudyPlan days={report.preparationPlan} />}
                 {["technicalQuestions", "behavioralQuestions"].includes(section) &&
-                    <Questions key={section} items={report[section]} />}
+                    <Questions items={report[section]} />}
             </div>
             {actionError && <p role="alert">{actionError}</p>}
             <div className="plan-actions">
-                <button type="button" className="button" disabled={downloading || deleting} onClick={download}>
-                    {downloading ? "Preparing PDF…" : "Download résumé"}
-                </button>
+                <ProgressButton type="button" busy={downloading} busyLabel="Preparing PDF…"
+                    disabled={deleting} onClick={download}>
+                    Download résumé
+                </ProgressButton>
                 <button type="button" className="text-action" disabled={downloading || deleting} onClick={remove}>
                     {deleting ? "Deleting…" : "Delete plan"}
                 </button>
